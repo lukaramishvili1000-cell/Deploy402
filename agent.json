@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "name": "Deploy402",
+  "description": "Agent-native deployment infrastructure. Send code, pay through x402, and receive a temporary live URL.",
+  "homepage": "https://deploy402.com",
+  "documentation": "https://deploy402.com/docs",
+  "api": {
+    "base_url": "https://api.deploy402.com",
+    "openapi": "https://deploy402.com/openapi.yaml"
+  },
+  "capabilities": [
+    "static-deployment",
+    "temporary-public-url",
+    "x402-payment",
+    "anonymous-purchase",
+    "automatic-expiry"
+  ],
+  "payment": {
+    "protocol": "x402",
+    "assets": ["USDC"],
+    "networks": ["base", "base-sepolia"]
+  },
+  "discovery": {
+    "skill": "https://deploy402.com/SKILL.md",
+    "llms": "https://deploy402.com/llms.txt"
+  },
+  "status": "https://status.deploy402.com"
+}
+
