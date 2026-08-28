@@ -1,0 +1,238 @@
+openapi: 3.1.0
+info:
+  title: Deploy402 API
+  version: 0.1.0-preview
+  description: |
+    Agent-native temporary deployments purchased through the x402 protocol.
+    This contract is a developer preview and may change before v1 stability.
+  contact:
+    url: https://deploy402.com/docs
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://api.deploy402.com
+    description: Production
+tags:
+  - name: Deployments
+    description: Quote, create, and inspect temporary deployments.
+paths:
+  /v1/deployments:
+    post:
+      operationId: createDeployment
+      tags: [Deployments]
+      summary: Create a temporary deployment
+      description: |
+        Validates and creates a deployment. Paid requests initially return HTTP
+        402 with x402 payment requirements. Retry the identical request with a
+        PAYMENT header and the same Idempotency-Key after signing payment.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Payment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeploymentRequest'
+            examples:
+              staticPreview:
+                summary: Five-minute static preview
+                value:
+                  runtime: static
+                  ttl_seconds: 300
+                  files:
+                    - path: index.html
+                      content: <h1>Hello from Deploy402</h1>
+      responses:
+        '201':
+          description: Deployment accepted or ready
+          headers:
+            PAYMENT-RESPONSE:
+              description: x402 settlement result when payment was required.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '402':
+          description: Payment is required before provisioning.
+          headers:
+            PAYMENT-REQUIRED:
+              description: Encoded x402 payment requirements.
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRequired'
+        '409':
+          description: The idempotency key was reused with a different payload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Deployment payload was understood but cannot be built.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Request or free-preview limit exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/deployments/{deployment_id}:
+    get:
+      operationId: getDeployment
+      tags: [Deployments]
+      summary: Inspect a deployment
+      parameters:
+        - $ref: '#/components/parameters/DeploymentId'
+      responses:
+        '200':
+          description: Current deployment state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    DeploymentId:
+      name: deployment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^dep_[A-Za-z0-9]+$'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique key retained across payment and network retries.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    Payment:
+      name: PAYMENT
+      in: header
+      required: false
+      description: Encoded x402 payment authorization supplied on the retry.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Deployment not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    CreateDeploymentRequest:
+      type: object
+      additionalProperties: false
+      required: [runtime, files, ttl_seconds]
+      properties:
+        runtime:
+          type: string
+          enum: [static]
+        files:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/DeploymentFile'
+        ttl_seconds:
+          type: integer
+          minimum: 300
+          maximum: 86400
+          description: Requested deployment lifetime.
+    DeploymentFile:
+      type: object
+      additionalProperties: false
+      required: [path, content]
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 240
+          description: Relative POSIX path. Parent-directory traversal is rejected.
+        content:
+          type: string
+          description: UTF-8 file content.
+    Deployment:
+      type: object
+      required: [id, status, runtime, created_at, expires_at]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [queued, building, ready, failed, expired, deleted]
+        url:
+          type: [string, 'null']
+          format: uri
+        runtime:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        error:
+          oneOf:
+            - $ref: '#/components/schemas/Error'
+            - type: 'null'
+    PaymentRequired:
+      type: object
+      required: [error, accepts]
+      properties:
+        error:
+          type: string
+          const: payment_required
+        accepts:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: true
+            required: [scheme, network, asset, amount, pay_to]
+            properties:
+              scheme:
+                type: string
+                const: exact
+              network:
+                type: string
+              asset:
+                type: string
+              amount:
+                type: string
+              pay_to:
+                type: string
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+

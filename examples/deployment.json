@@ -1,0 +1,11 @@
+{
+  "runtime": "static",
+  "ttl_seconds": 300,
+  "files": [
+    {
+      "path": "index.html",
+      "content": "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Deploy402</title><body><main><h1>Deployed by an agent</h1><p>Code → Pay → URL</p></main></body></html>"
+    }
+  ]
+}
+

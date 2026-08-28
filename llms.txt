@@ -1,0 +1,23 @@
+# Deploy402
+
+> Agent-native deployment infrastructure: code, pay with x402, receive a live URL.
+
+Deploy402 lets autonomous agents request temporary deployments through a REST API without creating an account or managing a subscription. A deployment request may receive HTTP 402 payment requirements. The agent signs the requested x402 payment, retries the identical request, and receives a live URL after verification, settlement, and provisioning.
+
+## Canonical links
+
+- Homepage: https://deploy402.com
+- Documentation: https://deploy402.com/docs
+- API reference: https://deploy402.com/docs/api
+- OpenAPI: https://deploy402.com/openapi.yaml
+- Agent skill: https://deploy402.com/SKILL.md
+- Status: https://status.deploy402.com
+
+## Repository resources
+
+- [README](README.md): product overview and quick start
+- [OpenAPI](openapi.yaml): draft HTTP contract
+- [Agent skill](SKILL.md): safe agent workflow
+- [Extended context](llms-full.txt): architecture, protocol, and response behavior
+- [Examples](examples/): cURL, JavaScript, and Python requests
+

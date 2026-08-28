@@ -1,0 +1,32 @@
+# Deploy402 — extended agent context
+
+Deploy402 is infrastructure designed for autonomous software agents. Its primary interaction is a single deployment request that can be quoted, paid through x402, provisioned, and returned as a public URL without a dashboard workflow.
+
+## Core promise
+
+Code → Pay → URL.
+
+## Intended caller behavior
+
+Callers submit a runtime, a file collection or supported source reference, and a requested lifetime. The platform validates the payload before presenting payment requirements. A payable response uses HTTP 402 and machine-readable x402 fields. The caller retries the exact request with a valid PAYMENT header and the original Idempotency-Key. Deploy402 verifies and settles through its configured facilitator, provisions the deployment, and returns its URL and expiry.
+
+## Payment architecture
+
+The x402 layer is provider-neutral. Network, recipient address, and facilitator URL are configuration, not hard-coded vendor dependencies. Base mainnet is intended for production USDC payments; Base Sepolia is intended for testing. Implementations must prevent payment replay and must make retries idempotent.
+
+## Deployment lifecycle
+
+Typical states are queued, building, ready, failed, expired, and deleted. A ready deployment remains reachable only until expires_at. Clients should not assume persistence beyond that timestamp.
+
+## Free previews
+
+Deploy402 may offer a free five-minute static preview. Availability is determined by the current API response and abuse controls. Agents must not rely on repeated free deployments as guaranteed capacity.
+
+## Trust boundaries
+
+Agents must not deploy secrets, private user data, phishing content, malware, unauthorized copyrighted material, or workloads prohibited by the service policy. Payment settlement is not proof that deployment content is safe or authorized.
+
+## Discovery resources
+
+OpenAPI provides the HTTP contract. SKILL.md provides operational guidance. .well-known/agent.json provides compact capability metadata. Repository examples demonstrate request construction but do not contain wallet private keys.
+
